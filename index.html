@@ -908,7 +908,10 @@ const CMP={on:false,h:null,raw:null,acc:null,last:0,src:''};
 function onOri(e){let h=null;
  if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading)){h=e.webkitCompassHeading;CMP.acc=e.webkitCompassAccuracy;CMP.src='ios'}
  else if(e.absolute&&typeof e.alpha==='number'&&e.alpha!==null){h=360-e.alpha;CMP.src='abs'}
- if(h==null)return;const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;h=w360(h+so);
+ if(h==null)return;
+ // iOS heading refers to the device's portrait top. On iPad screen.orientation.angle counts from landscape (90 when upright), so use window.orientation there.
+ const sa=screen.orientation?screen.orientation.angle:0,wo=typeof window.orientation==='number'?window.orientation:null,so=CMP.src==='ios'?(wo??0):(screen.orientation?sa:wo??0);h=w360(h+so);
+ if($('qcS').textContent)$('qcS').textContent='';
  CMP.raw=h;CMP.h=CMP.h==null?h:w360(CMP.h+w180(h-CMP.h)*.25);CMP.last=Date.now()}
 async function startCompass(){const st=$('qcS');
  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){st.textContent='Izin sensor arah ditolak. Izinkan "Gerakan & Orientasi" untuk browser ini, lalu coba lagi.';return}}}
@@ -929,7 +932,7 @@ function drawCompass(snap){const [x,W]=fit($('qc')),c=W/2,R=W/2-30,L=S.loc,q=qib
  // Sun and Moon directions (if above horizon) as independent check
  for(const [n,col,r] of [['Matahari','#ffcc4d',9],['Bulan','#e8e4da',7]]){const b=snap.o[n];if(refr(b.topo)<0)continue;const [px,py]=[c+sin(b.az+rot)*(R+2),c-cos(b.az+rot)*(R+2)];x.fillStyle=col;x.beginPath();x.arc(px,py,r,0,TAU);x.fill()}
  // qibla needle
- const [qx,qy]=dir(q),aligned=live&&abs(w180(q-hd))<3,ncol=aligned?'#9ff0b8':'#7df0ff';
+ const poor=live&&CMP.src==='ios'&&CMP.acc!=null&&(CMP.acc<0||CMP.acc>10),[qx,qy]=dir(q),aligned=live&&!poor&&abs(w180(q-hd))<3,ncol=aligned?'#9ff0b8':'#7df0ff';
  x.strokeStyle=ncol;x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(c,c);x.lineTo(c+(qx-c)*.78,c+(qy-c)*.78);x.stroke();
  const ang_=atan2(qy-c,qx-c),tx=c+(qx-c)*.86,ty=c+(qy-c)*.86;x.fillStyle=ncol;x.beginPath();x.moveTo(tx+cos(ang_)*16,ty+sin(ang_)*16);x.lineTo(tx+cos(ang_+2.5)*12,ty+sin(ang_+2.5)*12);x.lineTo(tx+cos(ang_-2.5)*12,ty+sin(ang_-2.5)*12);x.closePath();x.fill();
  // Ka'bah mark
@@ -939,7 +942,7 @@ function drawCompass(snap){const [x,W]=fit($('qc')),c=W/2,R=W/2-30,L=S.loc,q=qib
  if(live){x.fillStyle=aligned?'#9ff0b8':'#ff8a7a';x.beginPath();x.moveTo(c,6);x.lineTo(c-10,24);x.lineTo(c+10,24);x.closePath();x.fill()}
  x.textAlign='start';x.textBaseline='alphabetic';
  const d=w180(q-hd),sun=snap.o.Matahari;
- $('qcR').innerHTML=live?(aligned?'<b style="color:var(--ok)">Tepat menghadap kiblat</b>':`Putar ${abs(d)<1?'sedikit':round(abs(d))+'°'} ke ${d>0?'kanan':'kiri'} sampai panah kiblat berada di bawah segitiga.`)+` <span class="mute">Arah perangkat ${round(hd)}°${CMP.acc!=null&&CMP.acc>=0?` · akurasi ±${round(CMP.acc)}°`:''}</span>`
+ $('qcR').innerHTML=live?(aligned?'<b style="color:var(--ok)">Tepat menghadap kiblat</b>':poor&&abs(d)<3?'Kira-kira menghadap kiblat.':`Putar ${abs(d)<1?'sedikit':round(abs(d))+'°'} ke ${d>0?'kanan':'kiri'} sampai panah kiblat berada di bawah segitiga.`)+` <span class="mute">Arah perangkat ${round(hd)}°${CMP.acc!=null&&CMP.acc>=0?` · akurasi ±${round(CMP.acc)}°`:''}</span>${poor?`<br><span style="color:#ffe2b0">Akurasi sensor rendah${CMP.acc>0?` (±${round(CMP.acc)}°)`:''}: jauhkan dari logam atau sarung bermagnet, lalu kalibrasi ulang.</span>`:''}`
   :`Utara di atas. Kiblat ${f1(q)}° dari utara (${arah(q*D)}).${refr(sun.topo)>0?` Matahari saat ini di azimut ${round(sun.az*R)}° — bisa dipakai untuk mengecek arah tanpa kompas.`:''}`}
 
 // ===== UI wiring =====
