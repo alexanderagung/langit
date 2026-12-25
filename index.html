@@ -268,6 +268,7 @@ td small{color:var(--mute)}
 #evOut{margin:0 0 6px;padding:12px;border-radius:12px;background:#1b2240;min-height:48px}
 #evOut b{color:#fff}
 #rt{aspect-ratio:1/0.6;margin:8px 0}
+#qc{max-width:360px;margin:6px auto 0;background:transparent}
 </style>
 <section class="tab" id="t-peristiwa" data-tab="peristiwa" hidden>
   <p class="lead">Lompat ke peristiwa astronomi terdekat, atau pelajari gerak retrograde planet.</p>
@@ -310,6 +311,11 @@ td small{color:var(--mute)}
     </div>
     <div class="card">
       <h2>Kiblat</h2>
+      <canvas id="qc" aria-label="Kompas arah kiblat"></canvas>
+      <p id="qcR" style="color:var(--ink);font-size:15px;margin:8px 0 6px;min-height:44px" aria-live="polite"></p>
+      <button id="qcBtn">Aktifkan kompas perangkat</button>
+      <p class="mute" id="qcS" style="margin:6px 0 10px"></p>
+      <p style="font-size:13px">Kompas perangkat bisa meleset beberapa derajat: kalibrasi dengan menggerakkan perangkat membentuk angka 8, letakkan mendatar, dan jauhkan dari benda logam, magnet atau sarung bermagnet. Untuk arah yang lebih pasti, pakai rashdul kiblat di bawah. Bulatan kuning dan putih di tepi kompas adalah arah Matahari dan Bulan bila sedang di atas ufuk.</p>
       <div id="qb"></div>
     </div>
   </div>
@@ -328,7 +334,7 @@ td small{color:var(--mute)}
     <div class="card"><h3>Peristiwa</h3><p>Fase Bulan dan ijtimak ±1–2 menit; solstis/ekuinoks ±beberapa menit; elongasi maksimum dan oposisi ±1 hari. Konjungsi = jarak sudut geosentrik minimum (Bulan–planet &lt; 6°, antarplanet &lt; 3°). Retrograde: titik stasioner = saat bujur ekliptika berhenti berubah.</p></div>
     <div class="card"><h3>Hilal dan kalender Hijriah</h3><p>Neo-MABIMS: tinggi toposentrik ≥3° dan elongasi geosentrik ≥6,4° saat Matahari terbenam di salah satu dari 16 titik di Indonesia; bila tidak terpenuhi, dicek malam berikutnya (istikmal). Panel hilal memakai lokasi Anda saja. KHGT: tinggi ≥5° dan elongasi ≥8° (geosentrik) saat Matahari terbenam di mana pun (grid 5°×10°, lintang ±60°) sebelum 24.00 UT; jika baru terpenuhi setelahnya, harus di daratan Amerika (±50 titik, termasuk Semenanjung Alaska) dan ijtimak sebelum fajar di Selandia Baru. Wujudul hilal: ijtimak sebelum Matahari terbenam dan Bulan terbenam sesudahnya, di Yogyakarta (kriteria Muhammadiyah sebelum KHGT). Tabular: siklus aritmetik 30 tahun. Hari Hijriah berganti saat Magrib; kalender menandai tanggal untuk siang harinya. Semua hasil hisab, bukan penetapan resmi.</p></div>
     <div class="card"><h3>Gerhana</h3><p>Gerhana Bulan: bayangan Bumi menurut Danjon/Chauvenet (diperbesar 2%). Gerhana Matahari: γ = jarak sumbu bayangan Bulan dari pusat Bumi dalam jari-jari Bumi; |γ| &lt; 1 berarti sentral (total/cincin). Kondisi lokal dihitung toposentrik tiap 2 menit; peta memakai grid 3° tiap 4 menit, jadi batas jalur total hanya kasar. Ketelitian waktu ±2 menit. Garis pantai: Natural Earth 1:110 juta.</p></div>
-    <div class="card"><h3>Waktu salat dan kiblat</h3><p>Ihtiyat 2 menit (dibulatkan ke atas; Terbit dikurangi 2 menit dan dibulatkan ke bawah). Imsak = Subuh − 10 menit; Duha saat Matahari 4,5°; Asar saat bayangan = panjang benda + bayangan tengah hari (Syafi'i); Magrib saat Matahari terbenam, tanpa koreksi ketinggian tempat. Kiblat: arah lingkaran besar ke Ka'bah (21,4225° LU, 39,8262° BT). Rashdul kiblat tahunan = saat Matahari tepat di zenit Ka'bah.</p></div>
+    <div class="card"><h3>Waktu salat dan kiblat</h3><p>Kompas kiblat memakai sensor arah perangkat (DeviceOrientation; di iPhone/iPad heading kompas iOS), hanya di aplikasi terpasang; di halaman artefak tampil diam dengan Utara di atas. Ihtiyat 2 menit (dibulatkan ke atas; Terbit dikurangi 2 menit dan dibulatkan ke bawah). Imsak = Subuh − 10 menit; Duha saat Matahari 4,5°; Asar saat bayangan = panjang benda + bayangan tengah hari (Syafi'i); Magrib saat Matahari terbenam, tanpa koreksi ketinggian tempat. Kiblat: arah lingkaran besar ke Ka'bah (21,4225° LU, 39,8262° BT). Rashdul kiblat tahunan = saat Matahari tepat di zenit Ka'bah.</p></div>
   </div>
 </section>
 </main>
@@ -831,7 +837,7 @@ function renderPray(){const L=S.loc,n=dn(S.t,L.tz),P=prayerTimes(n,L,S.pc),q=qib
  let nx=P.findIndex(([,t])=>t!=null&&t>S.t);
  $('prT').textContent=`Waktu salat · ${dShort(S.t)}`;
  $('pray').innerHTML=P.map(([k,t],i)=>`<div class="${i===nx?'nx':''}${k==='Imsak'||k==='Terbit'||k==='Duha'?' mi':''}">${k}<b>${t==null?'–':hm(t)}</b></div>`).join('');
- const rg=rashdulGlobal(sh(S.t).getUTCFullYear()),rd=rashdulDaily(n,L,q.az);
+ const yy=sh(S.t).getUTCFullYear(),rg=[...rashdulGlobal(yy),...rashdulGlobal(yy+1)].filter(r=>r.t>S.t-DAY).slice(0,2),rd=rashdulDaily(n,L,q.az);
  $('qb').innerHTML=`<div class="kv"><div><span>Arah kiblat</span>${f1(q.az)}° dari utara (${arah(q.az*D)})</div><div><span>Jarak ke Ka'bah</span>${round(q.dist).toLocaleString('id-ID')} km</div></div>
  <p style="margin:8px 0 4px"><b style="color:var(--ink)">Rashdul kiblat tahunan</b> (Matahari tepat di atas Ka'bah; bayangan benda tegak di mana pun yang sedang siang menunjuk arah sebaliknya dari kiblat): ${rg.map(r=>`<b style="color:var(--ink)">${dShort(r.t)} pukul ${hm(r.t)} ${tzLab(L)}</b>`).join(' dan ')}.</p>
  <p style="margin:0"><b style="color:var(--ink)">Rashdul kiblat harian di lokasi ini:</b> ${rd.length?rd.map(r=>`${hm(r.t)} — ${r.kind} (Matahari ${round(r.al)}°)`).join('; '):'tidak ada hari ini (Matahari tidak melewati azimut kiblat saat di atas ufuk).'}</p>`}
@@ -896,6 +902,45 @@ function drawRetro(){const cv=$('rt'),[x,W,H]=fit(cv,.6);x.fillStyle='#070912';x
  for(const t of RT.st){const i=round((t-P[0].t)/(DAY/2)),p=P[clamp(i,0,P.length-1)];x.fillStyle='#ff8a7a';x.fillText('stasioner',X(p.lon)-22,Y(p.lat)-12)}
  if(S.t>P[0].t&&S.t<P[P.length-1].t){const g=geo(RT.n,tc(S.t,1)),l=RT.L0+w180(atan2(g[1],g[0])*R-RT.L0),b=asin(g[2]/norm(g))*R;x.fillStyle=COL[RT.n];x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(X(l),Y(b),6,0,TAU);x.fill();x.stroke();x.fillStyle='#fff';x.fillText('sekarang',X(l)+9,Y(b)+4)}
  x.fillStyle='#9aa5c4';x.fillText('← Timur',6,H-4);x.textAlign='right';x.fillText('Barat →',W-6,H-4);x.textAlign='center';if(sy>s*1.2)x.fillText(`skala lintang ×${f1(sy/s)}`,W/2,H-4);x.textAlign='start'}
+
+// ===== Qibla compass =====
+const CMP={on:false,h:null,raw:null,acc:null,last:0,src:''};
+function onOri(e){let h=null;
+ if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading)){h=e.webkitCompassHeading;CMP.acc=e.webkitCompassAccuracy;CMP.src='ios'}
+ else if(e.absolute&&typeof e.alpha==='number'&&e.alpha!==null){h=360-e.alpha;CMP.src='abs'}
+ if(h==null)return;const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;h=w360(h+so);
+ CMP.raw=h;CMP.h=CMP.h==null?h:w360(CMP.h+w180(h-CMP.h)*.25);CMP.last=Date.now()}
+async function startCompass(){const st=$('qcS');
+ try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){st.textContent='Izin sensor arah ditolak. Izinkan "Gerakan & Orientasi" untuk browser ini, lalu coba lagi.';return}}}
+ catch(e){st.textContent='Sensor arah tidak bisa dipakai di halaman ini. Buka lewat aplikasi Langit yang terpasang.';return}
+ addEventListener('deviceorientationabsolute',onOri,true);addEventListener('deviceorientation',onOri,true);CMP.on=true;CMP.h=null;$('qcBtn').textContent='Matikan kompas';
+ st.textContent='Membaca sensor… letakkan perangkat mendatar.';
+ setTimeout(()=>{if(CMP.on&&CMP.h==null)st.textContent='Sensor kompas tidak terbaca. Di halaman artefak sensor diblokir; buka lewat aplikasi Langit yang terpasang di HP/iPad.'},3000)}
+function stopCompass(){removeEventListener('deviceorientationabsolute',onOri,true);removeEventListener('deviceorientation',onOri,true);CMP.on=false;CMP.h=null;$('qcBtn').textContent='Aktifkan kompas perangkat';$('qcS').textContent=''}
+function drawCompass(snap){const [x,W]=fit($('qc')),c=W/2,R=W/2-30,L=S.loc,q=qibla(L).az,live=CMP.on&&CMP.h!=null&&Date.now()-CMP.last<3000,hd=live?CMP.h:0,rot=-hd*D;
+ x.clearRect(0,0,W,W);
+ const dir=a=>[c+sin(a*D+rot)*R,c-cos(a*D+rot)*R];
+ x.fillStyle='#141a36';x.beginPath();x.arc(c,c,R+18,0,TAU);x.fill();x.strokeStyle='#3a4677';x.lineWidth=2;x.stroke();
+ for(let a=0;a<360;a+=5){const big=a%30===0,r1=R-(big?14:a%10===0?9:5);x.strokeStyle=big?'#c9d2f0':'#5a6699';x.lineWidth=big?2:1;
+  x.beginPath();x.moveTo(c+sin(a*D+rot)*R,c-cos(a*D+rot)*R);x.lineTo(c+sin(a*D+rot)*r1,c-cos(a*D+rot)*r1);x.stroke()}
+ x.textAlign='center';x.textBaseline='middle';
+ [['U',0,'#ff8a7a'],['T',90,'#e9edf8'],['S',180,'#e9edf8'],['B',270,'#e9edf8']].forEach(([t,a,col])=>{const [px,py]=[c+sin(a*D+rot)*(R-30),c-cos(a*D+rot)*(R-30)];x.fillStyle=col;x.font='700 20px Jost,sans-serif';x.fillText(t,px,py)});
+ x.font='12px Jost,sans-serif';x.fillStyle='#9aa5c4';for(let a=30;a<360;a+=30){if(a%90===0)continue;const [px,py]=[c+sin(a*D+rot)*(R-28),c-cos(a*D+rot)*(R-28)];x.fillText(a,px,py)}
+ // Sun and Moon directions (if above horizon) as independent check
+ for(const [n,col,r] of [['Matahari','#ffcc4d',9],['Bulan','#e8e4da',7]]){const b=snap.o[n];if(refr(b.topo)<0)continue;const [px,py]=[c+sin(b.az+rot)*(R+2),c-cos(b.az+rot)*(R+2)];x.fillStyle=col;x.beginPath();x.arc(px,py,r,0,TAU);x.fill()}
+ // qibla needle
+ const [qx,qy]=dir(q),aligned=live&&abs(w180(q-hd))<3,ncol=aligned?'#9ff0b8':'#7df0ff';
+ x.strokeStyle=ncol;x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(c,c);x.lineTo(c+(qx-c)*.78,c+(qy-c)*.78);x.stroke();
+ const ang_=atan2(qy-c,qx-c),tx=c+(qx-c)*.86,ty=c+(qy-c)*.86;x.fillStyle=ncol;x.beginPath();x.moveTo(tx+cos(ang_)*16,ty+sin(ang_)*16);x.lineTo(tx+cos(ang_+2.5)*12,ty+sin(ang_+2.5)*12);x.lineTo(tx+cos(ang_-2.5)*12,ty+sin(ang_-2.5)*12);x.closePath();x.fill();
+ // Ka'bah mark
+ const kx=c+(qx-c)*1.0,ky=c+(qy-c)*1.0;x.fillStyle='#111';x.strokeStyle='#d8b66a';x.lineWidth=2;x.fillRect(kx-9,ky-9,18,18);x.strokeRect(kx-9,ky-9,18,18);
+ x.fillStyle='#e9edf8';x.beginPath();x.arc(c,c,6,0,TAU);x.fill();
+ // fixed top marker = where the device points
+ if(live){x.fillStyle=aligned?'#9ff0b8':'#ff8a7a';x.beginPath();x.moveTo(c,6);x.lineTo(c-10,24);x.lineTo(c+10,24);x.closePath();x.fill()}
+ x.textAlign='start';x.textBaseline='alphabetic';
+ const d=w180(q-hd),sun=snap.o.Matahari;
+ $('qcR').innerHTML=live?(aligned?'<b style="color:var(--ok)">Tepat menghadap kiblat</b>':`Putar ${abs(d)<1?'sedikit':round(abs(d))+'°'} ke ${d>0?'kanan':'kiri'} sampai panah kiblat berada di bawah segitiga.`)+` <span class="mute">Arah perangkat ${round(hd)}°${CMP.acc!=null&&CMP.acc>=0?` · akurasi ±${round(CMP.acc)}°`:''}</span>`
+  :`Utara di atas. Kiblat ${f1(q)}° dari utara (${arah(q*D)}).${refr(sun.topo)>0?` Matahari saat ini di azimut ${round(sun.az*R)}° — bisa dipakai untuk mengecek arah tanpa kompas.`:''}`}
 
 // ===== UI wiring =====
 const syncUI=()=>{$('play').textContent=S.playing?'Jeda':'Putar';$('play2').textContent=S.playing?'❚❚':'▶';$('play').setAttribute('aria-pressed',S.playing);$('speed').value=String(S.speed);
@@ -966,6 +1011,8 @@ function renderSum(snap){if(!vis_('sum'))return;const L=S.loc,c=snap.c,ph=w360(l
   ['gerhana','<span style="font-size:20px">◐︎</span>','Gerhana terlihat berikutnya',SUMECL?`${TYP[SUMECL.kind][SUMECL.type].replace('Gerhana ','')} · ${dShort(SUMECL.t)}`:'–']];
  $('sum').innerHTML=items.map(([t,ic,k_,v])=>`<button data-go="${t}"><span class="ic">${ic}</span><span class="k">${k_}</span><span class="v">${v}</span></button>`).join('')}
 $('sum').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b){location.hash=b.dataset.go}});
+$('qcBtn').addEventListener('click',()=>CMP.on?stopCompass():startCompass());
+if(typeof DeviceOrientationEvent==='undefined')$('qcBtn').hidden=true;
 
 // ===== PWA: GPS location & offline support =====
 if(!('geolocation' in navigator))$('gps').hidden=true;
@@ -977,7 +1024,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 // main loop
 let last=performance.now(),lastTab=0,lastKey='';
 function tick(now){const dt=(now-last)/1000;last=now;if(S.playing)S.t+=dt*1000*S.speed;
- const snap=snapshot();if(vis_('orb'))drawOrbit(snap);if(vis_('sky'))drawSky(snap);
+ const snap=snapshot();if(vis_('qc'))drawCompass(snap);if(vis_('orb'))drawOrbit(snap);if(vis_('sky'))drawSky(snap);
  if(now-lastTab>250){lastTab=now;if(vis_('tb'))posTable(snap);clock();renderSum(snap);
   const key=[day0(S.t),day0(S.t-12*HR),S.loc.lat,S.loc.lon,S.loc.tz].join('|');
   if(key!==lastKey){lastKey=key;riseSet();tonight();hilal()}
