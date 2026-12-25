@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Langit &amp; Kalender</title>
-<meta name="claude:search" content="Simulasi interaktif posisi Matahari, Bulan dan planet terhadap waktu, dilihat dari atas bidang ekliptika, dengan peta langit (planetarium) untuk lokasi pengamat yang bisa diganti. Ada waktu terbit, transit dan terbenam, panel planet yang terlihat malam ini, pencari peristiwa astronomi (fase Bulan, solstis, elongasi, oposisi, konjungsi) evaluasi hilal, prediksi dan peta gerhana, jadwal salat dan arah kiblat, serta lintasan gerak retrograde planet.">
+<meta name="claude:search" content="Simulasi interaktif posisi Matahari, Bulan dan planet terhadap waktu, dilihat dari atas bidang ekliptika, dengan peta langit (planetarium) untuk lokasi pengamat yang bisa diganti. Ada waktu terbit, transit dan terbenam, panel planet yang terlihat malam ini, pencari peristiwa astronomi (fase Bulan, solstis, elongasi, oposisi, konjungsi) evaluasi dan peta hilal, kalender Hijriah dengan puasa dan hari besar, imsakiyah Ramadan, peta gerhana, jadwal salat dan arah kiblat, serta lintasan gerak retrograde planet.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0d1a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -190,12 +190,17 @@ td small{color:var(--mute)}
 .day.cur{border-color:var(--acc)}
 .day .pm{font-size:13px;color:var(--acc);line-height:1}
 .cmp td.x{color:var(--acc);font-weight:600}
+#vm{aspect-ratio:1/0.34}
+.hol td,.hol th{white-space:normal;vertical-align:top}.hol td{font-variant-numeric:tabular-nums}
+.fs{display:inline-block;width:18px;height:5px;border-radius:3px;flex:none}.fs.w{background:#ffcc4d}.fs.s{background:#6fe0a0}.fs.k{background:#5a7a9e}.fs.h{background:#ff6b5e}.day .fs{margin-top:auto}
+.fl{margin-top:10px}.fl .fs{margin:0 5px 2px 10px}.fl .fs:first-child{margin-left:0}
+.fst{list-style:none;margin:0;padding:0}.fst li{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.fst b{font-weight:600;display:block}.fst small{color:var(--mute);font-size:14px}
 .cmp tr.df td:first-child::after{content:" •";color:var(--acc)}
 @media(max-width:600px){.day{min-height:78px;padding:4px 1px}.day svg{width:20px;height:20px}}
 @media(min-width:900px){.g21{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
 </style>
 <section class="tab" id="t-bulan" data-tab="bulan" hidden>
-  <p class="lead">Kalender fase Bulan dengan tanggal Hijriah, evaluasi hilal di lokasi Anda, dan perbandingan awal bulan menurut empat kriteria.</p>
+  <p class="lead">Kalender fase Bulan dengan tanggal Hijriah dan penanda puasa, hari besar Islam, evaluasi dan peta hilal, serta perbandingan awal bulan menurut empat kriteria.</p>
   <div class="grid g21">
     <div class="card">
       <div class="calh"><button id="cPrev" aria-label="Bulan sebelumnya">◀</button><h2 id="calT">Kalender</h2><button id="cNext" aria-label="Bulan berikutnya">▶</button></div>
@@ -203,6 +208,8 @@ td small{color:var(--mute)}
         <select id="crit"><option value="mabims">Neo-MABIMS (Indonesia)</option><option value="khgt">KHGT Muhammadiyah (global)</option><option value="wh">Wujudul hilal (Yogyakarta, historis)</option><option value="tab">Tabular (aritmetik)</option></select>
         <button id="cToday">Bulan ini</button></div>
       <div class="cal" id="cal"></div>
+      <p class="fl"><i class="fs w"></i>puasa wajib <i class="fs s"></i>puasa sunah <i class="fs k"></i>Senin–Kamis <i class="fs h"></i>haram berpuasa</p>
+      <p id="calD" style="color:var(--ink);font-size:15px"></p>
       <p id="calN" style="margin-top:8px"></p>
       <div class="tw" id="phList"></div>
     </div>
@@ -215,9 +222,29 @@ td small{color:var(--mute)}
       <p style="margin-top:10px">Kriteria Neo-MABIMS: tinggi ≥ 3° dan elongasi ≥ 6,4°, dihitung di lokasi Anda. Hasil hisab, bukan penetapan resmi.</p>
     </div>
   </div>
+  <div class="grid g21">
+    <div class="card">
+      <h2>Hari besar Islam</h2>
+      <p>Setahun ke depan. Warna = tanggal KHGT berbeda dari Neo-MABIMS. Setiap hari Hijriah sudah dimulai sejak Magrib sehari sebelumnya.</p>
+      <table class="cmp hol"><thead><tr><th>Hari</th><th>Neo-MABIMS</th><th>KHGT</th></tr></thead><tbody id="hol"><tr><td colspan="3" class="mute">Menghitung…</td></tr></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Puasa terdekat</h2>
+      <ul class="fst" id="fst"><li class="mute">Menghitung…</li></ul>
+      <p id="fstN" style="margin-top:8px"></p>
+    </div>
+  </div>
+  <div class="card" style="margin:8px 0 16px">
+    <div class="calh"><button id="vPrev" aria-label="Bulan Hijriah sebelumnya">◀</button><h2>Peta visibilitas hilal: <span id="vmT"></span></h2><button id="vNext" aria-label="Bulan Hijriah berikutnya">▶</button></div>
+    <div class="dir" style="margin:10px 0 8px" role="group" aria-label="Sore yang ditampilkan"><button id="vm0"></button><button id="vm1"></button></div>
+    <canvas id="vm" aria-label="Peta dunia wilayah yang memenuhi kriteria hilal saat Matahari terbenam"></canvas>
+    <p class="lg"><span style="background:rgb(90,220,150)"></span>tinggi ≥5° dan elongasi ≥8° (KHGT) <span style="background:rgb(255,190,80)"></span>tinggi ≥3° dan elongasi ≥6,4° (MABIMS) <span style="background:rgb(105,118,160)"></span>hilal di atas ufuk, belum memenuhi</p>
+    <p id="vmI" style="color:var(--ink);font-size:15px;margin-top:8px"></p>
+    <p>Setiap titik dihitung saat Matahari terbenam di tempat itu pada tanggal yang sama. Neo-MABIMS hanya melihat Indonesia; KHGT melihat seluruh dunia, dengan batas pukul 24.00 UT (garis putus-putus: di sebelah kanannya Matahari terbenam sebelum batas itu). Peta ini menunjukkan syarat hisab, bukan jaminan hilal tampak oleh mata.</p>
+  </div>
   <div class="card">
     <h2>Awal bulan Hijriah menurut tiap kriteria</h2>
-    <p>Tiga belas bulan mulai bulan berjalan. Warna = berbeda dari Neo-MABIMS; • = kriteria hisab tidak sepakat. Ijtimak dalam WIB.</p>
+    <p>Tiga belas bulan di sekitar tanggal yang ditampilkan. Warna = berbeda dari Neo-MABIMS; • = kriteria hisab tidak sepakat. Ijtimak dalam WIB.</p>
     <div class="scroll"><table class="cmp"><thead><tr><th>Bulan</th><th>Ijtimak</th><th>MABIMS</th><th>KHGT</th><th>Wujudul hilal</th><th>Tabular</th></tr></thead><tbody id="cmp"></tbody></table></div>
   </div>
 </section>
@@ -298,16 +325,38 @@ td small{color:var(--mute)}
 .pray div{background:#1b2240;border-radius:10px;padding:8px;font-size:14px;color:var(--mute);text-align:center}
 .pray b{display:block;color:var(--ink);font-size:19px;font-weight:600}
 .pray .mi b{color:var(--mute)}
+.ims{font-variant-numeric:tabular-nums}.ims td,.ims th{padding:6px 8px;text-align:center}.ims td:nth-child(2),.ims th:nth-child(2){text-align:left}.ims .em{font-weight:600;color:#ffd9a8}.ims .td td{background:#2c3766}
+@media print{@page{size:A4 portrait;margin:12mm}:root{color-scheme:light!important}html,body{background:#fff!important;color:#000!important}header,.ctl,.tabs,#dlg,.np,.tab:not(#t-salat),#t-salat>:not(#imsCard){display:none!important}
+ .wrap,.tab{padding:0;margin:0;max-width:none}#imsCard{border:0;padding:0;background:#fff}#imsCard *{color:#000!important;background:none!important;border-color:#bbb!important}#imsCard .scroll{overflow:visible}.ims{font-size:12.5px}.ims td,.ims th{padding:3.5px 5px}#imsCard p{font-size:12px!important}}
+.cd{background:#1b2240;border-radius:14px;padding:14px 16px;margin-bottom:16px}
+#cdN{font-size:15px;color:var(--mute)}#cdT{font-size:clamp(28px,7vw,38px);font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;margin:2px 0 10px}
+.cdb{height:6px;border-radius:3px;background:#0e1329;overflow:hidden}.cdb i{display:block;height:100%;background:var(--acc)}#cdS{margin:10px 0 0;font-size:15px;color:var(--ink)}
+.day24{position:relative;padding:22px 0 0;margin:6px 0 10px}#dseg,#dfor{position:relative;height:34px}#dseg div,#dfor div{position:absolute;top:0;bottom:0;overflow:hidden}
+#dseg div{font-size:13px;font-weight:600;color:#fff;text-align:center;line-height:34px;white-space:nowrap}#dseg span{position:absolute;top:-21px;transform:translateX(-50%);font-size:13px;color:var(--mute)}
+#dfor{height:12px;margin-top:4px;background:#0e1329}#dfor .f1{background:#ff6b5e;min-width:4px;z-index:1}#dfor .f2{background:#7d3f45}#dfor .l3{background:#7fe3c4}
+#dnow{position:absolute;top:18px;height:56px;width:2px;margin-left:-1px;background:#fff;z-index:2}.hrs{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+.forb{list-style:none;margin:0;padding:0}.forb li{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.forb li>i{flex:none;width:5px;border-radius:3px;background:#ff6b5e}.forb li>i.f2{background:#7d3f45}
+.forb li div{flex:1;display:flex;justify-content:space-between;gap:12px}.forb b{flex:none;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pray .nx{background:#2c3766;outline:1px solid var(--acc)}.pray .nx b{color:#fff}
 </style>
 <section class="tab" id="t-salat" data-tab="salat" hidden>
-  <p class="lead">Jadwal salat untuk tanggal dan lokasi yang ditampilkan, arah kiblat, dan rashdul kiblat. Ikuti jadwal resmi Kemenag atau masjid setempat untuk ibadah.</p>
+  <p class="lead">Hitung mundur dan jadwal salat, sepertiga malam, waktu terlarang salat, arah kiblat, rashdul kiblat, dan imsakiyah Ramadan. Ikuti jadwal resmi Kemenag atau masjid setempat untuk ibadah.</p>
   <div class="grid">
     <div class="card">
+      <div class="cd"><div id="cdN"></div><div id="cdT" role="timer">–</div><div class="cdb"><i id="cdB"></i></div><p id="cdS"></p></div>
       <h2 id="prT">Waktu salat</h2>
       <div class="rtc"><label for="pc">Kriteria</label><select id="pc"><option value="kemenag">Kemenag RI (Subuh −20°, Isya −18°)</option><option value="mu">Muhammadiyah (Subuh −18°, Isya −18°)</option></select></div>
       <div class="pray" id="pray"></div>
-      <p>Kotak yang disorot = waktu salat berikutnya. Bisa berbeda 1–2 menit dari jadwal resmi.</p>
+      <p>Kotak yang disorot = salat wajib berikutnya. Bisa berbeda 1–2 menit dari jadwal resmi.</p>
+      <h2 style="margin-top:18px">Malam ini</h2>
+      <div class="tw" id="ngt"></div>
+      <p id="ngS" style="color:var(--ink);font-size:15px"></p>
+      <h2 style="margin-top:18px">Garis waktu 24 jam</h2>
+      <div class="day24" aria-hidden="true"><div id="dseg"></div><div id="dfor"></div><i id="dnow"></i><div class="hrs"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>
+      <p class="lg"><span style="background:#7fe3c4"></span>sepertiga malam terakhir <span style="background:#ff6b5e"></span>waktu terlarang <span style="background:#7d3f45"></span>setelah salat Subuh atau Asar</p>
+      <h2 style="margin-top:18px">Waktu terlarang salat</h2>
+      <ul class="forb" id="forb"></ul>
+      <p style="margin-top:8px">Berlaku untuk salat sunah tanpa sebab. Dalam mazhab Syafi'i, salat wajib, qada, dan salat yang punya sebab (misalnya tahiyatul masjid atau salat gerhana) tetap boleh, dan larangan saat istiwa tidak berlaku pada hari Jumat. Rentang merah tua baru mulai setelah Anda sendiri salat Subuh atau Asar. Dasar: hadis Uqbah bin Amir (Muslim) dan Abu Sa'id al-Khudri (Bukhari 586). Mazhab lain bisa berbeda.</p>
     </div>
     <div class="card">
       <h2>Kiblat</h2>
@@ -318,6 +367,14 @@ td small{color:var(--mute)}
       <p style="font-size:13px">Kompas perangkat bisa meleset beberapa derajat: kalibrasi dengan menggerakkan perangkat membentuk angka 8, letakkan mendatar, dan jauhkan dari benda logam, magnet atau sarung bermagnet. Untuk arah yang lebih pasti, pakai rashdul kiblat di bawah. Bulatan kuning dan putih di tepi kompas adalah arah Matahari dan Bulan bila sedang di atas ufuk.</p>
       <div id="qb"></div>
     </div>
+  </div>
+  <div class="card" id="imsCard">
+    <div class="calh"><button id="iPrev" class="np" aria-label="Tahun sebelumnya">◀</button><h2 id="imT">Imsakiyah Ramadan</h2><button id="iNext" class="np" aria-label="Tahun berikutnya">▶</button></div>
+    <p id="imI" style="margin:10px 0;color:var(--ink);font-size:15px"></p>
+    <div class="rtc np" style="margin-bottom:8px"><label for="crit2">Tanggal menurut</label><select id="crit2"><option value="mabims">Neo-MABIMS</option><option value="khgt">KHGT Muhammadiyah</option><option value="wh">Wujudul hilal</option><option value="tab">Tabular</option></select>
+      <button id="imCopy">Salin tabel</button><button id="imPrint" hidden>Cetak / simpan PDF</button></div>
+    <div class="scroll"><table class="ims"><thead><tr id="imH"></tr></thead><tbody id="ims"></tbody></table></div>
+    <p style="margin-top:8px">Hasil hisab dengan ihtiyat 2 menit, bukan jadwal resmi. Awal Ramadan dan Syawal versi pemerintah menunggu sidang isbat; untuk jam imsak dan berbuka, utamakan jadwal Kemenag atau masjid setempat.</p>
   </div>
 </section>
 
@@ -332,9 +389,9 @@ td small{color:var(--mute)}
     <div class="card"><h3>Ephemeris</h3><p>Elemen orbit Kepler JPL (Standish, berlaku 1800–2050) untuk kedelapan planet; Bumi dikoreksi dari barisentrum Bumi–Bulan. Teori Bulan: deret lengkap Meeus bab 47 (ELP-2000/82 terpotong, 60 suku bujur/jarak dan 60 suku lintang; ±10″), ΔT = 69,2 detik, aberasi Matahari. Presesi, kemiringan ekliptika, waktu sidereal, refraksi dan paralaks Bulan disertakan; nutasi dan waktu tempuh cahaya diabaikan. Posisi planet ±0,1°–0,3° (Jupiter/Saturnus hingga ±0,5°). Magnitudo dari rumus pendekatan (±0,3 mag; cincin Saturnus diabaikan). Zona waktu lokasi tetap, tanpa waktu musim panas otomatis.</p></div>
     <div class="card"><h3>Malam ini, terbit dan terbenam</h3><p>Benda dianggap terlihat bila Matahari di bawah −6° dan benda lebih dari 10° di atas cakrawala (Merkurius/Venus: Matahari &lt; −3°, benda &gt; 3°), dicek tiap 10 menit dari terbenam sampai terbit Matahari. Terbit/terbenam memakai tepi atas piringan Matahari dan Bulan dengan refraksi standar 34′; transit = saat melintasi meridian.</p></div>
     <div class="card"><h3>Peristiwa</h3><p>Fase Bulan dan ijtimak ±1–2 menit; solstis/ekuinoks ±beberapa menit; elongasi maksimum dan oposisi ±1 hari. Konjungsi = jarak sudut geosentrik minimum (Bulan–planet &lt; 6°, antarplanet &lt; 3°). Retrograde: titik stasioner = saat bujur ekliptika berhenti berubah.</p></div>
-    <div class="card"><h3>Hilal dan kalender Hijriah</h3><p>Neo-MABIMS: tinggi toposentrik ≥3° dan elongasi geosentrik ≥6,4° saat Matahari terbenam di salah satu dari 16 titik di Indonesia; bila tidak terpenuhi, dicek malam berikutnya (istikmal). Panel hilal memakai lokasi Anda saja. KHGT: tinggi ≥5° dan elongasi ≥8° (geosentrik) saat Matahari terbenam di mana pun (grid 5°×10°, lintang ±60°) sebelum 24.00 UT; jika baru terpenuhi setelahnya, harus di daratan Amerika (±50 titik, termasuk Semenanjung Alaska) dan ijtimak sebelum fajar di Selandia Baru. Wujudul hilal: ijtimak sebelum Matahari terbenam dan Bulan terbenam sesudahnya, di Yogyakarta (kriteria Muhammadiyah sebelum KHGT). Tabular: siklus aritmetik 30 tahun. Hari Hijriah berganti saat Magrib; kalender menandai tanggal untuk siang harinya. Semua hasil hisab, bukan penetapan resmi.</p></div>
+    <div class="card"><h3>Hilal dan kalender Hijriah</h3><p>Neo-MABIMS: tinggi toposentrik ≥3° dan elongasi geosentrik ≥6,4° saat Matahari terbenam di salah satu dari 16 titik di Indonesia; bila tidak terpenuhi, dicek malam berikutnya (istikmal). Panel hilal memakai lokasi Anda saja. KHGT: tinggi ≥5° dan elongasi ≥8° (geosentrik) saat Matahari terbenam di mana pun (grid 5°×10°, lintang ±60°) sebelum 24.00 UT; jika baru terpenuhi setelahnya, harus di daratan Amerika (±50 titik, termasuk Semenanjung Alaska) dan ijtimak sebelum fajar di Selandia Baru. Wujudul hilal: ijtimak sebelum Matahari terbenam dan Bulan terbenam sesudahnya, di Yogyakarta (kriteria Muhammadiyah sebelum KHGT). Tabular: siklus aritmetik 30 tahun. Hari Hijriah berganti saat Magrib; kalender menandai tanggal untuk siang harinya. Semua hasil hisab, bukan penetapan resmi. Peta hilal: tinggi, elongasi dan jam terbenam dihitung pada grid 5° (lintang ±60°) lalu diinterpolasi, jadi batas wilayahnya bisa meleset sekitar 1°. Tanggal hari besar mengikuti konvensi di Indonesia (Maulid 12 Rabiulawal, Isra Mikraj 27 Rajab, Nuzululquran 17 Ramadan).</p></div>
     <div class="card"><h3>Gerhana</h3><p>Gerhana Bulan: bayangan Bumi menurut Danjon/Chauvenet (diperbesar 2%). Gerhana Matahari: γ = jarak sumbu bayangan Bulan dari pusat Bumi dalam jari-jari Bumi; |γ| &lt; 1 berarti sentral (total/cincin). Kondisi lokal dihitung toposentrik tiap 2 menit; peta memakai grid 3° tiap 4 menit, jadi batas jalur total hanya kasar. Ketelitian waktu ±2 menit. Garis pantai: Natural Earth 1:110 juta.</p></div>
-    <div class="card"><h3>Waktu salat dan kiblat</h3><p>Kompas kiblat memakai sensor arah perangkat (DeviceOrientation; di iPhone/iPad heading kompas iOS), hanya di aplikasi terpasang; di halaman artefak tampil diam dengan Utara di atas. Ihtiyat 2 menit (dibulatkan ke atas; Terbit dikurangi 2 menit dan dibulatkan ke bawah). Imsak = Subuh − 10 menit; Duha saat Matahari 4,5°; Asar saat bayangan = panjang benda + bayangan tengah hari (Syafi'i); Magrib saat Matahari terbenam, tanpa koreksi ketinggian tempat. Kiblat: arah lingkaran besar ke Ka'bah (21,4225° LU, 39,8262° BT). Rashdul kiblat tahunan = saat Matahari tepat di zenit Ka'bah.</p></div>
+    <div class="card"><h3>Waktu salat dan kiblat</h3><p>Kompas kiblat memakai sensor arah perangkat (DeviceOrientation; di iPhone/iPad heading kompas iOS), hanya di aplikasi terpasang; di halaman artefak tampil diam dengan Utara di atas. Ihtiyat 2 menit (dibulatkan ke atas; Terbit dikurangi 2 menit dan dibulatkan ke bawah). Imsak = Subuh − 10 menit; Duha saat Matahari 4,5°; Asar saat bayangan = panjang benda + bayangan tengah hari (Syafi'i); Magrib saat Matahari terbenam, tanpa koreksi ketinggian tempat. Malam dihitung dari Magrib sampai Subuh: tengah malam = pertengahannya, sepertiga terakhir = 1/3 panjang malam sebelum Subuh (dasar keutamaannya: Bukhari 1145). Setinggi tombak dan menjelang terbenam didekati dengan tinggi Matahari 4,5°; istiwa dari 2 menit sebelum transit sampai Zuhur. Kiblat: arah lingkaran besar ke Ka'bah (21,4225° LU, 39,8262° BT). Rashdul kiblat tahunan = saat Matahari tepat di zenit Ka'bah.</p></div>
   </div>
 </section>
 </main>
@@ -722,19 +779,19 @@ function renderCal(){const {y,m}=calMonth(),tz=S.loc.tz,n1=Date.UTC(y,m,1)/DAY,n
  for(const [g,l] of PH)roots(t=>w180(phaseAt(t)-g),a-HR,b,12*HR,16).filter(z=>z.up&&z.t>=a&&z.t<b).forEach(z=>ph.push({t:z.t,g,l}));
  ph.sort((p,q)=>p.t-q.t);const phDay={};ph.forEach(p=>phDay[dn(p.t,tz)]=p);
  let h=['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(d=>`<div class="wd">${d}</div>`).join('')+'<div></div>'.repeat(w0);
- for(let i=0;i<nd;i++){const n=n1+i,t=n*DAY-tz*HR+20*HR,c=tc(t),el=ang(geo('Bulan',c),geo('Matahari',c)),k=(1-cos(el*D))/2,wax=w360(lonOf('Bulan',c)-lonOf('Matahari',c))<180,hj=hijri(n,cr),p=phDay[n];
-  h+=`<button class="day${n===cur?' cur':''}${hj[2]===1?' h1':''}" data-n="${n}" aria-label="${i+1} ${BLN[m]}, ${hStr(hj)}, iluminasi ${round(k*100)}%"><span class="g">${i+1}</span>${moonSVG(k,wax)}<span class="hj">${hj[2]===1?HB[hj[1]-1]:hj[2]}</span>${p?`<span class="pm">${p.l.split(' ')[0]==='Kuartal'?(p.g===90?'K I':'K III'):p.g?'Pur':'BB'} ${hm(p.t)}</span>`:''}</button>`}
- $('cal').innerHTML=h;
+ for(let i=0;i<nd;i++){const n=n1+i,t=n*DAY-tz*HR+20*HR,c=tc(t),el=ang(geo('Bulan',c),geo('Matahari',c)),k=(1-cos(el*D))/2,wax=w360(lonOf('Bulan',c)-lonOf('Matahari',c))<180,hj=hijri(n,cr),p=phDay[n],fs=fast(hj,wdOf(n));
+  h+=`<button class="day${n===cur?' cur':''}${hj[2]===1?' h1':''}" data-n="${n}" aria-label="${i+1} ${BLN[m]}, ${hStr(hj)}, iluminasi ${round(k*100)}%${fs?', '+fs.l:''}"><span class="g">${i+1}</span>${moonSVG(k,wax)}<span class="hj">${hj[2]===1?HB[hj[1]-1]:hj[2]}</span>${p?`<span class="pm">${p.l.split(' ')[0]==='Kuartal'?(p.g===90?'K I':'K III'):p.g?'Pur':'BB'} ${hm(p.t)}</span>`:''}${fs?`<i class="fs ${fs.c}"></i>`:''}</button>`}
+ $('cal').innerHTML=h;{const hj=hijri(cur,cr),fs=fast(hj,wdOf(cur));$('calD').innerHTML=`<b>${dnWd(cur)}</b> = ${hStr(hj)}. ${fs?fs.l+'.':'Tidak ada puasa khusus.'}`}
  $('phList').innerHTML=ph.map(p=>{const c=tc(p.t);return `<div>${p.l}<b>${dShort(p.t).split(', ')[1]} ${hm(p.t)}</b>${p.g===180||p.g===0?`<small>${round(norm(geo('Bulan',c))).toLocaleString('id-ID')} km</small>`:''}</div>`}).join('');
  $('calN').textContent=`Ikon fase dihitung pukul 20.00 ${tzLab(S.loc)}. Angka kecil = tanggal Hijriah menurut ${CR[cr].l}; nama bulan menandai tanggal 1. Hari Hijriah sebenarnya berganti saat Magrib, jadi tanggal di sini berlaku untuk siang harinya.`}
 let cmpBusy=0;
-function renderCmp(){const k0=lunOf(dn(S.t,S.loc.tz)*DAY),id=++cmpBusy,rows=[];$('cmp').innerHTML='<tr><td colspan="6" class="mute">Menghitung…</td></tr>';
+function renderCmp(){const k0=lunOf(dn(S.t,S.loc.tz)*DAY)-1,id=++cmpBusy,rows=[];cmpDone=null;$('cmp').innerHTML='<tr><td colspan="6" class="mute">Menghitung…</td></tr>';
  let k=k0;const step=()=>{if(id!==cmpBusy)return;
   const tij=newMoon(k),st={mabims:startFor('mabims',k),khgt:startFor('khgt',k),wh:startFor('wh',k)},[y,mm]=tab(st.mabims+14);st.tab=tabStart(y,mm);
   const diff=new Set([st.mabims,st.khgt,st.wh]).size>1,big=mm===9||mm===10||mm===12;
   rows.push(`<tr class="${diff?'df':''}"><td>${big?'<b>':''}${HB[mm-1]} ${y}${big?'</b>':''}</td><td><small>${dnStr(dn(tij,7)).replace(/ \d{4}$/,'')} ${pad(new Date(tij+7*HR).getUTCHours())}.${pad(new Date(tij+7*HR).getUTCMinutes())}</small></td>${['mabims','khgt','wh','tab'].map(c=>`<td class="${st[c]!==st.mabims?'x':''}">${dnStr(st[c]).replace(/ \d{4}$/,'')}</td>`).join('')}</tr>`);
   $('cmp').innerHTML=rows.join('')+(k<k0+12?'<tr><td colspan="6" class="mute">Menghitung…</td></tr>':'');
-  if(++k<=k0+12)setTimeout(step,0)};
+  if(++k<=k0+12)setTimeout(step,0);else cmpDone=k0};
  setTimeout(step,0)}
 
 // ===== Feature 5: eclipses =====
@@ -833,8 +890,8 @@ function rashdulDaily(n,L,qaz){const a=n*DAY-L.tz*HR,b=a+DAY,res=[];
  for(const [off,kind] of [[0,'Matahari di arah kiblat — bayangan menjauhi kiblat'],[180,'Matahari membelakangi kiblat — bayangan menunjuk kiblat']])
   roots(t=>w180(obs('Matahari',tc(t,1),L).az*R-qaz-off),a,b,6e5,14).forEach(z=>{const al=obs('Matahari',tc(z.t,1),L).alt*R;if(al>3)res.push({t:z.t,kind,al})});
  return res.sort((p,q)=>p.t-q.t)}
-function renderPray(){const L=S.loc,n=dn(S.t,L.tz),P=prayerTimes(n,L,S.pc),q=qibla(L);prCache=P;prNext=prayerTimes(n+1,L,S.pc);
- let nx=P.findIndex(([,t])=>t!=null&&t>S.t);
+function renderPray(){const L=S.loc,n=dn(S.t,L.tz),P=prayerTimes(n,L,S.pc),q=qibla(L);prCache=P;
+ let nx=P.findIndex(([k,t])=>FARD.includes(k)&&t!=null&&t>S.t);renderDay();
  $('prT').textContent=`Waktu salat · ${dShort(S.t)}`;
  $('pray').innerHTML=P.map(([k,t],i)=>`<div class="${i===nx?'nx':''}${k==='Imsak'||k==='Terbit'||k==='Duha'?' mi':''}">${k}<b>${t==null?'–':hm(t)}</b></div>`).join('');
  const yy=sh(S.t).getUTCFullYear(),rg=[...rashdulGlobal(yy),...rashdulGlobal(yy+1)].filter(r=>r.t>S.t-DAY).slice(0,2),rd=rashdulDaily(n,L,q.az);
@@ -945,10 +1002,107 @@ function drawCompass(snap){const [x,W]=fit($('qc')),c=W/2,R=W/2-30,L=S.loc,q=qib
  $('qcR').innerHTML=live?(aligned?'<b style="color:var(--ok)">Tepat menghadap kiblat</b>':poor&&abs(d)<3?'Kira-kira menghadap kiblat.':`Putar ${abs(d)<1?'sedikit':round(abs(d))+'°'} ke ${d>0?'kanan':'kiri'} sampai panah kiblat berada di bawah segitiga.`)+` <span class="mute">Arah perangkat ${round(hd)}°${CMP.acc!=null&&CMP.acc>=0?` · akurasi ±${round(CMP.acc)}°`:''}</span>${poor?`<br><span style="color:#ffe2b0">Akurasi sensor rendah${CMP.acc>0?` (±${round(CMP.acc)}°)`:''}: jauhkan dari logam atau sarung bermagnet, lalu kalibrasi ulang.</span>`:''}`
   :`Utara di atas. Kiblat ${f1(q)}° dari utara (${arah(q*D)}).${refr(sun.topo)>0?` Matahari saat ini di azimut ${round(sun.az*R)}° — bisa dipakai untuk mengecek arah tanpa kompas.`:''}`}
 
+// ===== Feature 9: fasting days, Islamic dates, Ramadan timetable, crescent map =====
+function kOf(y,m){let k=lunOf(tabStart(y,m)*DAY);for(let i=0;i<3;i++){const [a,b]=tab(startFor('mabims',k)+14),d=(y-a)*12+m-b;if(!d)break;k+=d}return k}
+const mStart=(cr,y,m)=>cr==='tab'?tabStart(y,m):startFor(cr,kOf(y,m));
+const wdOf=n=>new Date(n*DAY).getUTCDay();
+const dnWd=n=>`${HARI[wdOf(n)].slice(0,3)}, ${dnStr(n)}`;
+// fasting status of a Hijri date; c: h = forbidden, w = obligatory, s = sunnah on fixed dates, k = Monday/Thursday
+function fast([,m,d],wd){
+ if(m===10&&d===1)return {c:'h',l:'Idulfitri: haram berpuasa'};
+ if(m===12&&d===10)return {c:'h',l:'Iduladha: haram berpuasa'};
+ if(m===12&&d>10&&d<14)return {c:'h',l:'Hari tasyrik: haram berpuasa'};
+ if(m===9)return {c:'w',l:'Puasa Ramadan'};
+ if(m===12&&d===9)return {c:'s',l:'Puasa Arafah'};
+ if(m===1&&(d===9||d===10))return {c:'s',l:d===9?"Puasa Tasu'a":'Puasa Asyura'};
+ if(d>12&&d<16)return {c:'s',l:'Puasa Ayyamul Bidh'};
+ if(m===10&&d<8)return {c:'s',l:'Puasa Syawal'};
+ if(wd===1||wd===4)return {c:'k',l:`Puasa ${HARI[wd]}`};
+ return null}
+const HOL=[[1,1,'Tahun Baru Hijriah'],[1,10,'Asyura'],[3,12,'Maulid Nabi'],[7,27,'Isra Mikraj'],[8,15,'Nisfu Syakban'],[9,1,'Awal Ramadan'],[9,17,'Nuzululquran'],[10,1,'Idulfitri'],[12,9,'Hari Arafah'],[12,10,'Iduladha']];
+const lagi=d=>d===0?'hari ini':d>0?`${d} hari lagi`:`${-d} hari lalu`;
+let cmpDone=null;
+function renderHol(){const cur=dn(S.t,S.loc.tz),k0=cmpDone,rows=[];
+ for(let k=k0;k<=k0+12;k++){const a=startFor('mabims',k),b=startFor('khgt',k),[y,m]=tab(a+14);
+  for(const [hm_,hd,l] of HOL)if(hm_===m){const p=a+hd-1,q=b+hd-1;if(max(p,q)>=cur)rows.push([l,`${hd} ${HB[m-1]} ${y}`,p,q])}}
+ $('hol').innerHTML=rows.map(([l,h,p,q])=>`<tr><td><b>${l}</b><br><small>${h}</small></td><td>${dnWd(p)}<br><small>${lagi(p-cur)}</small></td><td class="${p!==q?'x':''}">${dnWd(q)}<br><small>${lagi(q-cur)}</small></td></tr>`).join('');
+ const out=[];let g=null,mk=null;
+ for(let n=cur;n<cur+130;n++){const h=hijri(n,S.crit),f=fast(h,wdOf(n));if(f&&f.c==='k'){if(!mk)mk={l:f.l,a:n,b:n};g=null;continue}
+  if(f&&g&&(g.l===f.l||(g.c==='h'&&f.c==='h'))){g.b=n;continue}g=null;if(f){g={...f,a:n,b:n,h};out.push(g)}}
+ $('fst').innerHTML=(mk?`<li><i class="fs k"></i><div><b>${mk.l}</b><small>${dnWd(mk.a)} · ${lagi(mk.a-cur)}</small></div></li>`:'')+out.slice(0,8).map(o=>`<li><i class="fs ${o.c}"></i><div><b>${o.l}</b><small>${o.a===o.b?dnWd(o.a):`${dnWd(o.a)} – ${dnWd(o.b)}`} · ${o.a<=cur?'sedang berlangsung':lagi(o.a-cur)}</small></div></li>`).join('');
+ $('fstN').textContent=`Menurut ${CR[S.crit].l}; ganti kriterianya di kalender. Puasa Syawal ditandai 2–7 Syawal, tetapi enam harinya boleh dipilih di hari lain bulan itu.`}
+// --- Ramadan timetable (imsakiyah) ---
+let imsY=null,imsTxt='';
+function imsYear(){if(imsY)return imsY;const n=dn(S.t,S.loc.tz),[y]=hijri(n,S.crit);return n<mStart(S.crit,y,10)?y:y+1}
+function renderIms(){const L=S.loc,y=imsYear(),cr=S.crit,a=mStart(cr,y,9),b=mStart(cr,y,10),cur=dn(S.t,L.tz),nm=['Imsak','Subuh','Terbit','Duha','Zuhur','Asar','Magrib','Isya'],tx=[],ro_=[];
+ $('imT').textContent=`Imsakiyah Ramadan ${y} H`;
+ for(let n=a;n<b;n++){const P=prayerTimes(n,L,S.pc).map(([,t])=>t==null?'–':hm(t)),i=n-a+1;tx.push([i,dnWd(n),...P].join('\t'));
+  ro_.push(`<tr class="${n===cur?'td':''}"><td>${i}</td><td>${dnWd(n).replace(/ \d{4}$/,'')}</td>${P.map((p,j)=>`<td${j===0||j===6?' class="em"':''}>${p}</td>`).join('')}</tr>`)}
+ $('imH').innerHTML='<th>Ram.</th><th>Tanggal</th>'+nm.map(x=>`<th>${x}</th>`).join('');$('ims').innerHTML=ro_.join('');
+ const s=(c,m)=>dnWd(mStart(c,y,m)),df=m=>mStart('mabims',y,m)===mStart('khgt',y,m)?`${s('mabims',m)} (MABIMS dan KHGT)`:`${s('mabims',m)} (MABIMS), ${s('khgt',m)} (KHGT)`;
+ $('imI').innerHTML=`${L.name} · waktu ${tzLab(L)} · ${PRC[S.pc].l} · tanggal menurut ${CR[cr].s}, ${b-a} hari<br>1 Ramadan: <b>${df(9)}</b><br>1 Syawal: <b>${df(10)}</b>`;
+ imsTxt=[`Imsakiyah Ramadan ${y} H, ${L.name} (${tzLab(L)}), ${PRC[S.pc].l}`,['Ramadan','Tanggal',...nm].join('\t'),...tx].join('\n')}
+// --- crescent map: conditions at local sunset around the world, 5 degree grid interpolated ---
+let vmK=null,vmD=0;const VLA=25,VLO=73,vmC=new Map();
+function vmAuto(){return lunOf(S.t-3*DAY)+(newMoon(lunOf(S.t-3*DAY))<S.t-3*DAY?1:0)}
+function vmField(E){if(vmC.has(E))return vmC.get(E);const f=[0,1,2,3].map(()=>new Float32Array(VLA*VLO));
+ for(let i=0;i<VLA;i++)for(let j=0;j<VLO;j++){const la=60-5*i,lo=-180+5*j,t=sunsetOn(E,la,lo),h=moonAt(la,lo,t),q=i*VLO+j;f[0][q]=h.topo;f[1][q]=h.alt;f[2][q]=h.el;f[3][q]=(t-E*DAY)/HR}
+ if(vmC.size>12)vmC.clear();vmC.set(E,f);return f}
+function vmAt(f,x,y){const i=min(VLA-2,floor(y)),j=min(VLO-2,floor(x)),u=x-j,v=y-i,q=i*VLO+j;return (f[q]*(1-u)+f[q+1]*u)*(1-v)+(f[q+VLO]*(1-u)+f[q+VLO+1]*u)*v}
+const vmCls=(topo,alt,el,after)=>!after||topo<=0?0:alt>=5&&el>=8?3:topo>=3&&el>=6.4?2:1;
+const VCOL=[null,[150,165,215,70],[255,190,80,150],[90,220,150,165]];
+function drawVis(){const k=vmK??vmAuto(),tij=newMoon(k),E=floor(tij/DAY)+vmD,f=vmField(E),[y,m]=tab(startFor('mabims',k)+14),hij=(tij-E*DAY)/HR;
+ const [x,W,H]=fit($('vm'),1/3*1.02),X=lo=>(lo+180)/360*W,Y=la=>(60-la)/120*H;
+ x.fillStyle='#0d1a33';x.fillRect(0,0,W,H);
+ const path=()=>{for(const r of LAND){x.beginPath();r.forEach(([lo,la],i)=>{i&&abs(lo-r[i-1][0])<180?x.lineTo(X(lo),Y(la)):x.moveTo(X(lo),Y(la))});x.fill?.();x.stroke()}};
+ x.fillStyle='#2a3654';x.strokeStyle='#2a3654';path();
+ const o=document.createElement('canvas'),w=720,h=240;o.width=w;o.height=h;const c=o.getContext('2d'),im=c.createImageData(w,h);
+ for(let b=0;b<h;b++)for(let a=0;a<w;a++){const gx=a/w*(VLO-1),gy=b/h*(VLA-1),v=VCOL[vmCls(vmAt(f[0],gx,gy),vmAt(f[1],gx,gy),vmAt(f[2],gx,gy),vmAt(f[3],gx,gy)>hij)];if(v){const q=(b*w+a)*4;im.data[q]=v[0];im.data[q+1]=v[1];im.data[q+2]=v[2];im.data[q+3]=v[3]}}
+ c.putImageData(im,0,0);x.drawImage(o,0,0,W,H);
+ x.fillStyle='rgba(0,0,0,0)';x.strokeStyle='rgba(210,220,245,.55)';x.lineWidth=.8;path();
+ // 24:00 UT limit used by KHGT
+ x.strokeStyle='#fff';x.lineWidth=1.4;x.setLineDash([5,4]);x.beginPath();let st=false;
+ for(let i=0;i<VLA;i++)for(let j=0;j<VLO-1;j++){const p=f[3][i*VLO+j],q=f[3][i*VLO+j+1];if(p>=24&&q<24){const lo=-180+5*(j+(p-24)/(p-q));st?x.lineTo(X(lo),Y(60-5*i)):x.moveTo(X(lo),Y(60-5*i));st=true}}
+ x.stroke();x.setLineDash([]);
+ const L=S.loc;if(abs(L.lat)<60){x.strokeStyle='#7df0ff';x.lineWidth=2;x.beginPath();x.arc(X(L.lon),Y(L.lat),5,0,TAU);x.stroke()}
+ $('vmT').textContent=`${HB[m-1]} ${y} H`;[0,1].forEach(d=>{const b=$('vm'+d);b.textContent=`Sore ${dnWd(floor(tij/DAY)+d).replace(/ \d{4}$/,'')}`;b.setAttribute('aria-pressed',vmD===d)});
+ const ss=sunsetOn(E,L.lat,L.lon),g=ss&&moonAt(L.lat,L.lon,ss),z=v=>f1(v).replace('-','−');
+ $('vmI').innerHTML=`Ijtimak ${dShort(tij)} pukul ${hm(tij)} ${tzLab(L)}.${g?` Di ${L.name.replace(/ \(.*\)$/,'')} saat Matahari terbenam: ${ss<tij?'ijtimak belum terjadi':`tinggi ${z(g.topo)}°, elongasi ${z(g.el)}°`}.`:''}<br>1 ${HB[m-1]}: <b>${dnWd(startFor('mabims',k))}</b> menurut Neo-MABIMS, <b>${dnWd(startFor('khgt',k))}</b> menurut KHGT.`}
+
+// ===== Feature 10: daily worship (countdown, night thirds, times when voluntary prayer is forbidden) =====
+const FARD=['Subuh','Zuhur','Asar','Magrib','Isya'],ptC=new Map();
+function pt(n){const L=S.loc,k=[n,L.lat,L.lon,S.pc].join('|');if(!ptC.has(k)){if(ptC.size>40)ptC.clear();const o=Object.fromEntries(prayerTimes(n,L,S.pc)),tr=transitOn(n,L),low=sunAt(L.lat,L.lon,tr+6*HR,4.5,true);
+  o.ist=floor((tr-2*6e4)/6e4)*6e4;o.low=low==null?null:floor(low/6e4)*6e4;ptC.set(k,o)}return ptC.get(k)}
+// previous and next obligatory prayer around t
+function fardAt(t){const n=dn(t,S.loc.tz),a=[];for(let i=-1;i<2;i++)for(const k of FARD){const v=pt(n+i)[k];if(v!=null)a.push({k,t:v,n:n+i})}a.sort((p,q)=>p.t-q.t);const j=a.findIndex(x=>x.t>t);return j>0?{prev:a[j-1],next:a[j],besok:a[j].n>n}:null}
+// the night in progress, or the coming one: Magrib to Subuh
+function nightAt(t){const n=dn(t,S.loc.tz),now=pt(n);const b=now.Subuh!=null&&t<now.Subuh?n:n+1,m=pt(b-1).Magrib,s=pt(b).Subuh;if(m==null||s==null)return null;return {m,s,mid:(m+s)/2,last:s-(s-m)/3,len:s-m}}
+function forbid(n){const p=pt(n),z=[];const add=(a,b,l,c)=>{if(a!=null&&b!=null&&b>a)z.push({a,b,l,c})};
+ add(p.Subuh,p.Terbit,'Setelah salat Subuh sampai Matahari terbit',2);add(p.Terbit,p.Duha,'Matahari terbit sampai setinggi tombak',1);add(p.ist,p.Zuhur,wdOf(n)===5?'Istiwa (hari Jumat: tidak berlaku menurut Syafi\'i)':'Matahari tepat di tengah langit (istiwa)',wdOf(n)===5?2:1);
+ add(p.Asar,p.low??p.Magrib,'Setelah salat Asar',2);add(p.low,p.Magrib,'Matahari menjelang terbenam',1);return z}
+const dur=ms=>{const s=max(0,Math.ceil(ms/1000)),h=floor(s/3600),m=floor(s%3600/60);return h?`${h} jam ${m} menit`:m?`${m} menit ${pad(s%60)} detik`:`${s} detik`};
+function renderDaily(){const t=S.t,n=dn(t,S.loc.tz),F=fardAt(t),N=nightAt(t),Z=forbid(n),z=Z.find(q=>t>=q.a&&t<q.b);
+ if(!F){$('cdN').textContent='Waktu salat tidak terdefinisi di lintang dan tanggal ini.';$('cdT').textContent='–';$('cdS').textContent='';$('cdB').style.width='0'}
+ else{$('cdN').textContent=`Menuju ${F.next.k}, pukul ${hm(F.next.t)}${F.besok?' besok':''}`;$('cdT').textContent=dur(F.next.t-t);$('cdB').style.width=`${clamp((t-F.prev.t)/(F.next.t-F.prev.t),0,1)*100}%`;
+  const off=pt(n).Terbit!=null&&F.prev.k==='Subuh'&&t>=pt(n).Terbit;
+  $('cdS').innerHTML=(off?'Waktu Subuh sudah berakhir saat Matahari terbit.':`Sekarang waktu ${F.prev.k}${F.prev.k==='Subuh'&&pt(n).Terbit?`, berakhir pukul ${hm(pt(n).Terbit)}`:''}.`)+(z&&z.c===1?` <b style="color:#ff9b8f">Waktu terlarang untuk salat sunah sampai ${hm(z.b)}.</b>`:'')+(abs(S.t-Date.now())>9e4?' <span style="color:#ffe2b0">(mengikuti waktu simulasi, bukan jam sekarang)</span>':'')}
+ $('ngt').innerHTML=N?[['Tengah malam',N.mid],['Sepertiga malam terakhir',N.last],['Berakhir (Subuh)',N.s]].map(([l,v])=>`<div>${l}<b>${hm(v)}</b></div>`).join(''):'';
+ $('ngS').textContent=N?(t>=N.last?`Sekarang sepertiga malam terakhir, tersisa ${dur(N.s-t)}.`:t>=N.m?`Sepertiga malam terakhir mulai ${dur(N.last-t)} lagi.`:`Malam ${HARI[wdOf(dn(N.s,S.loc.tz))]}, ${hm(N.m)}–${hm(N.s)}, panjangnya ${dur(N.len)}.`):'Magrib atau Subuh tidak terdefinisi di lintang dan tanggal ini.';
+ $('dnow').style.left=`${(t+S.loc.tz*HR-n*DAY)/DAY*100}%`}
+const DCOL={Isya:'#2b3470',Subuh:'#5d6fc4',Duha:'#8a6f2c',Zuhur:'#a8641f',Asar:'#a5502a',Magrib:'#9a4f86'};
+function renderDay(){const L=S.loc,n=dn(S.t,L.tz),p=pt(n),d0=n*DAY-L.tz*HR,pc=v=>clamp((v-d0)/DAY*100,0,100),seg=[];
+ const add=(a,b,l,lab=l)=>{if(a!=null&&b!=null&&b>a){const x=pc(a),w=pc(b)-x;seg.push(`<div style="left:${x}%;width:${w}%;background:${DCOL[l]}" title="${lab} ${hm(a)}–${hm(b)}">${w>9?lab:''}</div>`);if(w<=9&&w>3)seg.push(`<span style="left:${x+w/2}%">${lab}</span>`)}};
+ add(d0,p.Subuh,'Isya');add(p.Subuh,p.Terbit,'Subuh');add(p.Duha,p.ist,'Duha');add(p.Zuhur,p.Asar,'Zuhur');add(p.Asar,p.Magrib,'Asar');add(p.Magrib,p.Isya,'Magrib');add(p.Isya,d0+DAY,'Isya');
+ const Z=forbid(n);
+ $('dseg').innerHTML=seg.join('');
+ const mg=pt(n-1).Magrib,last=mg!=null&&p.Subuh!=null?p.Subuh-(p.Subuh-mg)/3:null;
+ $('dfor').innerHTML=(last!=null?`<div class="l3" style="left:${pc(last)}%;width:${pc(p.Subuh)-pc(last)}%" title="Sepertiga malam terakhir ${hm(last)}–${hm(p.Subuh)}"></div>`:'')+Z.map(z=>`<div class="f${z.c}" style="left:${pc(z.a)}%;width:${pc(z.b)-pc(z.a)}%" title="${z.l} ${hm(z.a)}–${hm(z.b)}"></div>`).join('');
+ $('forb').innerHTML=Z.map(z=>`<li><i class="f${z.c}"></i><div>${z.l}<b>${hm(z.a)}–${hm(z.b)}</b></div></li>`).join('')}
+
 // ===== UI wiring =====
 const syncUI=()=>{$('play').textContent=S.playing?'Jeda':'Putar';$('play2').textContent=S.playing?'❚❚':'▶';$('play').setAttribute('aria-pressed',S.playing);$('speed').value=String(S.speed);
  $('locBtn').textContent=`Lokasi: ${S.loc.name}`;$('skyT').textContent=`Langit di atas ${S.loc.name.replace(/ \(.*\)$/,'')}`;
- $('crit').value=S.crit;$('pc').value=S.pc;$('rp').value=S.retro;$('rl').checked=S.rlos;$('dPrev').setAttribute('aria-pressed',S.dir<0);$('dNext').setAttribute('aria-pressed',S.dir>0)};
+ $('crit').value=S.crit;$('crit2').value=S.crit;$('pc').value=S.pc;$('rp').value=S.retro;$('rl').checked=S.rlos;$('dPrev').setAttribute('aria-pressed',S.dir<0);$('dNext').setAttribute('aria-pressed',S.dir>0)};
 $('play').addEventListener('click',()=>{S.playing=!S.playing;syncUI()});
 $('speed').addEventListener('change',e=>{S.speed=+e.target.value});
 $('back').addEventListener('click',()=>{S.t-=DAY});
@@ -980,7 +1134,7 @@ $('mGo').addEventListener('click',()=>{const la=parseFloat($('mLa').value),lo=pa
  if(!(abs(la)<=90&&abs(lo)<=180&&tz>=-12&&tz<=14)){$('mErr').textContent='Periksa lagi: lintang −90…90, bujur −180…180, zona waktu −12…14.';return}
  $('mErr').textContent='';setLoc({name:nm,lat:la,lon:lo,tz,tzn:TZN[tz]&&la>-11.5&&la<6.5&&lo>94&&lo<142?TZN[tz]:null})});
 
-$('crit').addEventListener('change',e=>{S.crit=e.target.value;calKey='';cmpKey=''});
+$('crit').addEventListener('change',e=>{S.crit=e.target.value;$('crit2').value=S.crit;calKey='';cmpKey=''});
 $('cPrev').addEventListener('click',()=>{const c=calMonth();S.cal={y:c.m?c.y:c.y-1,m:(c.m+11)%12};calKey=''});
 $('cNext').addEventListener('click',()=>{const c=calMonth();S.cal={y:c.m==11?c.y+1:c.y,m:(c.m+1)%12};calKey=''});
 $('cToday').addEventListener('click',()=>{S.cal=null;calKey=''});
@@ -988,10 +1142,16 @@ $('cal').addEventListener('click',e=>{const b=e.target.closest('button[data-n]')
 let calKey='',cmpKey='';
 $('ecl').addEventListener('click',e=>{const b=e.target.closest('button[data-i]'),m=e.target.closest('button[data-m]');if(b){mapSel=eclItems[+b.dataset.i];eclJump(mapSel);mapKey=''}if(m){mapSel=eclItems[+m.dataset.m];mapKey='';$('emap').scrollIntoView({behavior:'smooth',block:'center'})}});
 let eclKey='';
+$('crit2').addEventListener('change',e=>{S.crit=e.target.value;syncUI();calKey='';cmpKey=''});
+$('iPrev').addEventListener('click',()=>{imsY=imsYear()-1});$('iNext').addEventListener('click',()=>{imsY=imsYear()+1});
+$('imCopy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(imsTxt);b.textContent='Tersalin'}catch(_){b.textContent='Gagal menyalin'}setTimeout(()=>b.textContent='Salin tabel',2000)});
+$('vPrev').addEventListener('click',()=>{vmK=(vmK??vmAuto())-1});$('vNext').addEventListener('click',()=>{vmK=(vmK??vmAuto())+1});
+[0,1].forEach(d=>$('vm'+d).addEventListener('click',()=>{vmD=d}));
+let holKey='',imKey='',vmKey='';
 $('pc').addEventListener('change',e=>{S.pc=e.target.value;prKey=''});
 $('rp').addEventListener('change',e=>{S.retro=e.target.value;RT=null});
 $('rl').addEventListener('change',e=>{S.rlos=e.target.checked});
-let prKey='',mapKey='',prCache=null,prNext=null;
+let prKey='',mapKey='',prCache=null;
 
 // ===== Tabs & summary =====
 const TABS=['ringkasan','malam','bulan','gerhana','peristiwa','salat','metode'];
@@ -1005,10 +1165,10 @@ const vis_=id=>{const el=$(id);return el&&el.offsetParent!==null};
 $('play2').addEventListener('click',()=>{S.playing=!S.playing;syncUI()});
 const PHN=a=>['Bulan baru','Sabit awal','Kuartal pertama','Cembung awal','Purnama','Cembung akhir','Kuartal akhir','Sabit akhir'][round(a/45)%8];
 function renderSum(snap){if(!vis_('sum'))return;const L=S.loc,c=snap.c,ph=w360(lonOf('Bulan',c)-lonOf('Matahari',c)),k=snap.o.Bulan.k;
- const nx=prCache?prCache.find(([,t])=>t!=null&&t>S.t):null;let hj='–';try{hj=hStr(hijri(dn(S.t,L.tz),S.crit))}catch(e){}
+ const nx=fardAt(S.t);let hj='–';try{hj=hStr(hijri(dn(S.t,L.tz),S.crit))}catch(e){}
  const items=[
   ['bulan',moonSVG(k,ph<180,28),'Bulan',`${PHN(ph)} · ${round(k*100)}%`],
-  ['salat','<span style="font-size:20px">◷︎</span>','Salat berikutnya',nx?`${nx[0]} ${hm(nx[1])}`:prNext&&prNext[1][1]?`Subuh ${hm(prNext[1][1])} (besok)`:'Besok'],
+  ['salat','<span style="font-size:20px">◷︎</span>','Salat berikutnya',nx?`${nx.next.k} ${hm(nx.next.t)}<br><small style="color:var(--mute);font-weight:400">${dur(nx.next.t-S.t).replace(/ \d+ detik$/,'')} lagi</small>`:'–'],
   ['malam','<span style="font-size:20px">✦︎</span>','Terlihat malam ini',NIGHT.length?NIGHT.map(x=>x.n).join(', '):'Tidak ada planet'],
   ['bulan','<span style="font-size:18px">☪︎</span>','Tanggal Hijriah',`${hj} <small style="color:var(--mute);font-weight:400">(${CR[S.crit].s})</small>`],
   ['gerhana','<span style="font-size:20px">◐︎</span>','Gerhana terlihat berikutnya',SUMECL?`${TYP[SUMECL.kind][SUMECL.type].replace('Gerhana ','')} · ${dShort(SUMECL.t)}`:'–']];
@@ -1023,6 +1183,7 @@ $('gps').addEventListener('click',()=>{$('gpsS').textContent='Mencari lokasi…'
  navigator.geolocation.getCurrentPosition(p=>{const la=+p.coords.latitude.toFixed(4),lo=+p.coords.longitude.toFixed(4),tz=-new Date().getTimezoneOffset()/60,ind=la>-11.5&&la<6.5&&lo>94&&lo<142;
   $('gpsS').textContent='';setLoc({name:`Lokasi GPS (${f1(abs(la))}° ${la<0?'LS':'LU'}, ${f1(abs(lo))}° ${lo<0?'BB':'BT'})`,lat:la,lon:lo,tz,tzn:ind?TZN[tz]||null:null})},
   e=>{$('gpsS').textContent=e.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi untuk browser ini, atau pilih kota.':'Lokasi tidak didapat. Coba lagi di tempat terbuka, atau pilih kota.'},{enableHighAccuracy:false,timeout:15000,maximumAge:600000})});
+$('imPrint').hidden=false;$('imPrint').addEventListener('click',()=>window.print());
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 // main loop
 let last=performance.now(),lastTab=0,lastKey='';
@@ -1036,7 +1197,10 @@ function tick(now){const dt=(now-last)/1000;last=now;if(S.playing)S.t+=dt*1000*S
   const ek=[eclList(S.t-6*HR,1).map(E=>E.t).join(),S.loc.lat,S.loc.lon,S.loc.tz].join('|');if(ek!==eclKey){eclKey=ek;renderEcl()}
   if(vis_('ev'))drawEcl();
   const pk=[dn(S.t,S.loc.tz),S.loc.lat,S.loc.lon,S.loc.tz,S.pc].join('|');if(pk!==prKey){prKey=pk;renderPray()}
-  if(prCache){const nx=prCache.findIndex(([,t])=>t!=null&&t>S.t);[...$('pray').children].forEach((el,i)=>el.classList.toggle('nx',i===nx))}
+  if(cmpDone!=null&&vis_('hol')){const hk=[cmpDone,dn(S.t,S.loc.tz),S.crit].join('|');if(hk!==holKey){holKey=hk;renderHol()}}
+  if(vis_('ims')){const ik=[imsYear(),S.crit,S.pc,S.loc.lat,S.loc.lon,S.loc.tz,dn(S.t,S.loc.tz)].join('|');if(ik!==imKey){imKey=ik;renderIms()}}
+  if(vis_('vm')){const vk=[vmK??vmAuto(),vmD,S.loc.lat,S.loc.lon,S.loc.tz,$('vm').clientWidth].join('|');if(vk!==vmKey){vmKey=vk;drawVis()}}
+  if(prCache){if(vis_('cdT'))renderDaily();const nx=prCache.findIndex(([k,t])=>FARD.includes(k)&&t!=null&&t>S.t);[...$('pray').children].forEach((el,i)=>el.classList.toggle('nx',i===nx))}
   if(!RT||RT.n!==S.retro||S.t<RT.C-RT.sp||S.t>RT.C+RT.sp)retroCompute();if(vis_('rt'))drawRetro();
   const E=mapSel||eclItems[0],mk2=E?[E.t,S.loc.lat,S.loc.lon].join('|'):'';if(mk2!==mapKey&&vis_('emap')){mapKey=mk2;drawMap()}}
  requestAnimationFrame(tick)}
