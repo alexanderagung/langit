@@ -1,5 +1,5 @@
 // Offline cache. Raise VERSION each time you upload changed files.
-const VERSION = 'langit-v2';
+const VERSION = 'langit-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
   'fonts/jost-latin-400-normal.woff2', 'fonts/jost-latin-500-normal.woff2', 'fonts/jost-latin-600-normal.woff2', 'fonts/jost-latin-700-normal.woff2'];

@@ -284,7 +284,7 @@ td small{color:var(--mute)}
     <div class="card">
       <h2>Gerak retrograde</h2>
       <div class="rtc"><label for="rp">Planet</label><select id="rp"><option>Mars</option><option>Jupiter</option><option>Saturnus</option><option>Venus</option><option>Merkurius</option></select>
-        <label><input type="checkbox" id="rl" checked> Garis pandang di panel orbit</label></div>
+        <label><input type="checkbox" id="rl"> Garis pandang di panel orbit</label></div>
       <canvas id="rt" aria-label="Lintasan planet di antara bintang selama periode retrograde"></canvas>
       <p id="rtS" style="color:var(--ink);font-size:15px"></p>
       <p>Merah = bergerak mundur. Retrograde adalah efek perspektif: Bumi menyalip planet luar (atau disalip planet dalam). Garis pandangnya tampil di panel orbit, tab Ringkasan.</p>
@@ -458,7 +458,7 @@ const PL=[HOME,...IDN.map(a=>mk(a,1)),...WORLD.map(a=>mk(a,0))];
 const tzLab=L=>L.tzn||`UTC${L.tz>=0?'+':'−'}${abs(L.tz)}`;
 
 // ===== State & formatting =====
-let S={t:Date.now(),speed:1,playing:true,loc:HOME,dir:1,crit:'mabims',cal:null,pc:'kemenag',retro:'Mars',rlos:true};
+let S={t:Date.now(),speed:1,playing:true,loc:HOME,dir:1,crit:'mabims',cal:null,pc:'kemenag',retro:'Mars',rlos:false};
 try{const s=JSON.parse(localStorage.getItem('tsl-loc')||'null');if(s&&isFinite(s.lat)&&isFinite(s.lon)&&isFinite(s.tz))S.loc=s}catch(e){}
 const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const pad=n=>String(n).padStart(2,'0');
@@ -481,6 +481,10 @@ function drawPhase(x,cx,cy,r,k,a){x.save();x.translate(cx,cy);x.rotate(a);
  x.fillStyle='#eeeae0';x.beginPath();x.arc(0,0,r,-Math.PI/2,Math.PI/2,false);
  x.ellipse(0,0,max(r*abs(1-2*k),.01),r,0,Math.PI/2,-Math.PI/2,k<.5);x.fill();x.restore()}
 
+// label placement that avoids overlaps; returns false if no free spot (and force is off)
+function lab(x,boxes,t,px,py,force=true){const w=x.measureText(t).width,h=13,C=[[10,4],[10,17],[10,-9],[-w-10,4],[-w-10,17],[-w-10,-9],[-w/2,-11],[-w/2,22]];
+ for(const [dx,dy] of C){const b=[px+dx,py+dy-h+2,w,h];if(!boxes.some(q=>b[0]<q[0]+q[2]&&b[0]+b[2]>q[0]&&b[1]<q[1]+q[3]&&b[1]+b[3]>q[1])){boxes.push(b);x.fillText(t,px+dx,py+dy);return true}}
+ if(force){x.fillText(t,px+C[0][0],py+C[0][1]);return true}return false}
 function snapshot(){const c=tc(S.t),L=S.loc,sunG=geo('Matahari',c),o={};
  for(const n of BODIES){const b=obs(n,c,L);b.elong=n==='Matahari'?null:ang(b.g,sunG);b.mag=magOf(n,c);o[n]=b}
  o.Bulan.k=(1-cos(o.Bulan.elong*D))/2;return {c,o}}
@@ -491,23 +495,22 @@ function drawOrbit({c,o}){
  for(const r of [.5,1,1.5]){x.beginPath();x.arc(cx,cy,r*s,0,TAU);x.stroke()}
  x.fillStyle='#4a5478';x.font='12px Jost,sans-serif';x.fillText('1 SA',cx+s+4,cy-4);
  x.strokeStyle='#4a5478';x.setLineDash([3,5]);x.beginPath();x.moveTo(cx,cy);x.lineTo(W-8,cy);x.stroke();x.setLineDash([]);
- x.fillText('♈ arah titik Aries',W-118,cy+16);
+ x.fillText('♈\uFE0E arah titik Aries',W-118,cy+16);
  const inner=Object.keys(EL).filter(n=>!EL[n].o);
  for(const n of inner){const el=elems(n,c.T);x.strokeStyle=EL[n].c+'66';x.lineWidth=1.2;x.beginPath();
   for(let i=0;i<=180;i++){const q=P(posFromE(el,i/180*TAU));i?x.lineTo(...q):x.moveTo(...q)}x.stroke()}
  if(S.rlos&&RT&&!EL[RT.n].o){const st=RT.n==='Mars'?20:RT.n==='Venus'?8:4,N=RT.pts.length;
-  for(let i=0;i<N;i+=st){const q=RT.pts[i],d=unit(sub(q.p,q.e)),end=[q.p[0]+d[0]*.7,q.p[1]+d[1]*.7,0],r=q.t>(RT.st[0]??Infinity)&&q.t<(RT.st[1]??-Infinity),a=(.25+.6*i/N).toFixed(2);
+  for(let i=0;i<N;i+=st){const q=RT.pts[i],d=unit(sub(q.p,q.e)),end=[q.p[0]+d[0]*.3,q.p[1]+d[1]*.3,0],r=q.t>(RT.st[0]??Infinity)&&q.t<(RT.st[1]??-Infinity),a=(.25+.6*i/N).toFixed(2);
    x.strokeStyle=r?`rgba(255,138,122,${a})`:`rgba(180,190,230,${a})`;x.lineWidth=1;x.beginPath();x.moveTo(...P(q.e));x.lineTo(...P(end));x.stroke();
    x.fillStyle=COL.Bumi;x.beginPath();x.arc(...P(q.e),1.6,0,TAU);x.fill();x.fillStyle=COL[RT.n];x.beginPath();x.arc(...P(q.p),1.6,0,TAU);x.fill()}}
  const g=x.createRadialGradient(cx,cy,0,cx,cy,22);g.addColorStop(0,'#fff6c8');g.addColorStop(.35,'#ffcc4d');g.addColorStop(1,'rgba(255,170,40,0)');
  x.fillStyle=g;x.beginPath();x.arc(cx,cy,22,0,TAU);x.fill();
  x.fillStyle='#ffdb7a';x.font='600 13px Jost,sans-serif';x.fillText('Matahari',cx+12,cy+26);
- for(const n of inner){const [px,py]=P(n==='Bumi'?c.earth:hel(n,c));x.fillStyle=EL[n].c;x.beginPath();x.arc(px,py,EL[n].r,0,TAU);x.fill();
-  x.fillStyle='#e9edf8';x.font='13px Jost,sans-serif';x.fillText(n,px+9,py-8)}
+ const ob=[[cx-22,cy-22,44,44]],ol=[];for(const n of inner){const [px,py]=P(n==='Bumi'?c.earth:hel(n,c));x.fillStyle=EL[n].c;x.beginPath();x.arc(px,py,EL[n].r,0,TAU);x.fill();ob.push([px-6,py-6,12,12]);ol.push([n,px,py])}
  const [ex,ey]=P(c.earth),mu=unit(rotz(geo('Bulan',c),-c.p)),k=.13*s;
  x.strokeStyle='#ffffff30';x.setLineDash([2,4]);x.beginPath();x.arc(ex,ey,k,0,TAU);x.stroke();x.setLineDash([]);
  const mx=ex+mu[0]*k,my=ey-mu[1]*k;drawPhase(x,mx,my,4.5,o.Bulan.k,atan2(cy-my,cx-mx));
- x.fillStyle='#cfd3dc';x.font='12px Jost,sans-serif';x.fillText('Bulan',mx+7,my+12)}
+ ob.push([mx-5,my-5,10,10]);x.fillStyle='#e9edf8';x.font='13px Jost,sans-serif';for(const [n,px,py] of ol)lab(x,ob,n,px,py);x.fillStyle='#cfd3dc';x.font='12px Jost,sans-serif';lab(x,ob,'Bulan',mx-3,my)}
 
 function drawSky({c,o}){
  const cv=$('sky'),[x,W]=fit(cv),cx=W/2,cy=W/2,Rr=W/2-26,L=S.loc;
@@ -521,20 +524,22 @@ function drawSky({c,o}){
  x.strokeStyle='rgba(255,160,90,.7)';x.setLineDash([6,5]);x.lineWidth=1.3;x.beginPath();let on=false;
  for(let i=0;i<=360;i+=2){const l=i*D,[al,az]=prj(ecl2eq([cos(l),sin(l),0],c.eps));if(al>-.02){const q=P(al,az);on?x.lineTo(...q):x.moveTo(...q);on=true}else on=false}
  x.stroke();x.setLineDash([]);
- const sA=sa>0?0:sa>-6?.25:sa>-12?.7:1;
+ const sA=sa>0?0:sa>-6?.25:sa>-12?.7:1,starLab=[],boxes=[];
  if(sA>0){const pos=SV.map(v=>prj(ecl2eq(rotz(v,c.p),c.eps)));
   x.strokeStyle=`rgba(150,175,230,${.35*sA})`;x.lineWidth=1;
   for(const [a,b] of LN){const A=pos[SI[a]],B=pos[SI[b]];if(A[0]>0&&B[0]>0){x.beginPath();x.moveTo(...P(...A));x.lineTo(...P(...B));x.stroke()}}
   ST.forEach((s,i)=>{const [al,az]=pos[i];if(al<0)return;const [px,py]=P(al,az);
    x.fillStyle=`rgba(255,255,255,${sA})`;x.beginPath();x.arc(px,py,max(.8,2.8-s[3]*.6),0,TAU);x.fill();
-   if(s[3]<1.3){x.fillStyle=`rgba(190,200,230,${.8*sA})`;x.font='11px Jost,sans-serif';x.fillText(s[0],px+5,py-4)}})}
- const scr={};for(const n of BODIES)scr[n]=P(refr(o[n].topo),o[n].az);
+   if(s[3]<1.3)starLab.push([s[0],px,py])})}
+ const scr={},bl=[];for(const n of BODIES)scr[n]=P(refr(o[n].topo),o[n].az);
  for(const n of BODIES){const b=o[n];if(refr(b.topo)<0)continue;const [px,py]=scr[n];
   if(n==='Matahari'){const gg=x.createRadialGradient(px,py,0,px,py,26);gg.addColorStop(0,'#fffbe0');gg.addColorStop(.3,'#ffd24d');gg.addColorStop(1,'rgba(255,200,60,0)');x.fillStyle=gg;x.beginPath();x.arc(px,py,26,0,TAU);x.fill()}
   else if(n==='Bulan'){const [sx,sy]=scr.Matahari;drawPhase(x,px,py,9,b.k,atan2(sy-py,sx-px))}
   else{const faint=n==='Uranus'||n==='Neptunus',r=faint?2.6:clamp(4.2-.6*b.mag,2.6,6.5);x.fillStyle=COL[n];x.beginPath();x.arc(px,py,r,0,TAU);x.fill();x.strokeStyle='#0008';x.stroke();
    if(faint){x.strokeStyle=COL[n]+'99';x.beginPath();x.arc(px,py,6,0,TAU);x.stroke()}}
-  x.fillStyle='#fff';x.font='600 13px Jost,sans-serif';x.fillText(n,px+11,py+4)}
+  boxes.push([px-6,py-6,12,12]);bl.push([n,px,py])}
+ x.fillStyle='#fff';x.font='600 13px Jost,sans-serif';for(const [n,px,py] of bl)lab(x,boxes,n,px+1,py);
+ x.fillStyle=`rgba(190,200,230,${.8*sA})`;x.font='11px Jost,sans-serif';for(const [t,px,py] of starLab)lab(x,boxes,t,px-4,py,false);
  {const qa=qibla(L).az*D,[qx,qy]=P(0,qa);x.strokeStyle='rgba(125,240,255,.55)';x.setLineDash([3,4]);x.lineWidth=1.2;x.beginPath();x.moveTo(cx,cy);x.lineTo(qx,qy);x.stroke();x.setLineDash([]);
   x.fillStyle='#7df0ff';x.font='600 12px Jost,sans-serif';const lx=cx+(qx-cx)*.8,ly=cy+(qy-cy)*.8;x.fillText('Kiblat',lx+4,ly-4)}
  x.restore();x.strokeStyle='#7a86ad';x.lineWidth=2;x.beginPath();x.arc(cx,cy,Rr,0,TAU);x.stroke();
@@ -822,7 +827,7 @@ function rashdulDaily(n,L,qaz){const a=n*DAY-L.tz*HR,b=a+DAY,res=[];
  for(const [off,kind] of [[0,'Matahari di arah kiblat — bayangan menjauhi kiblat'],[180,'Matahari membelakangi kiblat — bayangan menunjuk kiblat']])
   roots(t=>w180(obs('Matahari',tc(t,1),L).az*R-qaz-off),a,b,6e5,14).forEach(z=>{const al=obs('Matahari',tc(z.t,1),L).alt*R;if(al>3)res.push({t:z.t,kind,al})});
  return res.sort((p,q)=>p.t-q.t)}
-function renderPray(){const L=S.loc,n=dn(S.t,L.tz),P=prayerTimes(n,L,S.pc),q=qibla(L);prCache=P;
+function renderPray(){const L=S.loc,n=dn(S.t,L.tz),P=prayerTimes(n,L,S.pc),q=qibla(L);prCache=P;prNext=prayerTimes(n+1,L,S.pc);
  let nx=P.findIndex(([,t])=>t!=null&&t>S.t);
  $('prT').textContent=`Waktu salat · ${dShort(S.t)}`;
  $('pray').innerHTML=P.map(([k,t],i)=>`<div class="${i===nx?'nx':''}${k==='Imsak'||k==='Terbit'||k==='Duha'?' mi':''}">${k}<b>${t==null?'–':hm(t)}</b></div>`).join('');
@@ -938,7 +943,7 @@ let eclKey='';
 $('pc').addEventListener('change',e=>{S.pc=e.target.value;prKey=''});
 $('rp').addEventListener('change',e=>{S.retro=e.target.value;RT=null});
 $('rl').addEventListener('change',e=>{S.rlos=e.target.checked});
-let prKey='',mapKey='',prCache=null;
+let prKey='',mapKey='',prCache=null,prNext=null;
 
 // ===== Tabs & summary =====
 const TABS=['ringkasan','malam','bulan','gerhana','peristiwa','salat','metode'];
@@ -955,10 +960,10 @@ function renderSum(snap){if(!vis_('sum'))return;const L=S.loc,c=snap.c,ph=w360(l
  const nx=prCache?prCache.find(([,t])=>t!=null&&t>S.t):null;let hj='–';try{hj=hStr(hijri(dn(S.t,L.tz),S.crit))}catch(e){}
  const items=[
   ['bulan',moonSVG(k,ph<180,28),'Bulan',`${PHN(ph)} · ${round(k*100)}%`],
-  ['salat','<span style="font-size:20px">◷</span>','Salat berikutnya',nx?`${nx[0]} ${hm(nx[1])}`:'Besok'],
-  ['malam','<span style="font-size:20px">✦</span>','Terlihat malam ini',NIGHT.length?NIGHT.map(x=>x.n).join(', '):'Tidak ada planet'],
-  ['bulan','<span style="font-size:18px">☪</span>','Tanggal Hijriah',`${hj} <small style="color:var(--mute);font-weight:400">(${CR[S.crit].s})</small>`],
-  ['gerhana','<span style="font-size:20px">◐</span>','Gerhana terlihat berikutnya',SUMECL?`${TYP[SUMECL.kind][SUMECL.type].replace('Gerhana ','')} · ${dShort(SUMECL.t)}`:'–']];
+  ['salat','<span style="font-size:20px">◷︎</span>','Salat berikutnya',nx?`${nx[0]} ${hm(nx[1])}`:prNext&&prNext[1][1]?`Subuh ${hm(prNext[1][1])} (besok)`:'Besok'],
+  ['malam','<span style="font-size:20px">✦︎</span>','Terlihat malam ini',NIGHT.length?NIGHT.map(x=>x.n).join(', '):'Tidak ada planet'],
+  ['bulan','<span style="font-size:18px">☪︎</span>','Tanggal Hijriah',`${hj} <small style="color:var(--mute);font-weight:400">(${CR[S.crit].s})</small>`],
+  ['gerhana','<span style="font-size:20px">◐︎</span>','Gerhana terlihat berikutnya',SUMECL?`${TYP[SUMECL.kind][SUMECL.type].replace('Gerhana ','')} · ${dShort(SUMECL.t)}`:'–']];
  $('sum').innerHTML=items.map(([t,ic,k_,v])=>`<button data-go="${t}"><span class="ic">${ic}</span><span class="k">${k_}</span><span class="v">${v}</span></button>`).join('')}
 $('sum').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b){location.hash=b.dataset.go}});
 
@@ -967,7 +972,7 @@ if(!('geolocation' in navigator))$('gps').hidden=true;
 $('gps').addEventListener('click',()=>{$('gpsS').textContent='Mencari lokasi…';
  navigator.geolocation.getCurrentPosition(p=>{const la=+p.coords.latitude.toFixed(4),lo=+p.coords.longitude.toFixed(4),tz=-new Date().getTimezoneOffset()/60,ind=la>-11.5&&la<6.5&&lo>94&&lo<142;
   $('gpsS').textContent='';setLoc({name:`Lokasi GPS (${f1(abs(la))}° ${la<0?'LS':'LU'}, ${f1(abs(lo))}° ${lo<0?'BB':'BT'})`,lat:la,lon:lo,tz,tzn:ind?TZN[tz]||null:null})},
-  e=>{$('gpsS').textContent=e.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi untuk aplikasi ini di pengaturan Chrome, atau pilih kota.':'Lokasi tidak didapat. Coba lagi di tempat terbuka, atau pilih kota.'},{enableHighAccuracy:false,timeout:15000,maximumAge:600000})});
+  e=>{$('gpsS').textContent=e.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi untuk browser ini, atau pilih kota.':'Lokasi tidak didapat. Coba lagi di tempat terbuka, atau pilih kota.'},{enableHighAccuracy:false,timeout:15000,maximumAge:600000})});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 // main loop
 let last=performance.now(),lastTab=0,lastKey='';
